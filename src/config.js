@@ -16,6 +16,20 @@ module.exports = {
   ticketCategory: env('TICKET_CATEGORY_ID'),
   joinChannel: env('JOIN_LOG_CHANNEL_ID'),
   killChannel: env('KILL_LOG_CHANNEL_ID'),
+  serverName: env('SERVER_NAME') || 'West London Roleplay',
+  ticketCategories: {
+    general: env('TICKET_CATEGORY_GENERAL_ID') || env('TICKET_CATEGORY_ID'),
+    staff: env('TICKET_CATEGORY_STAFF_ID') || env('TICKET_CATEGORY_ID'),
+    player: env('TICKET_CATEGORY_PLAYER_ID') || env('TICKET_CATEGORY_ID'),
+    application: env('TICKET_CATEGORY_APPLICATION_ID') || env('TICKET_CATEGORY_ID'),
+  },
+  ticketRoles: {
+    general: env('TICKET_ROLE_GENERAL_ID') || env('STAFF_ROLE_ID'),
+    // No fallback: ordinary staff must not read reports about staff.
+    staff: env('TICKET_ROLE_STAFF_REPORT_ID'),
+    player: env('TICKET_ROLE_PLAYER_ID') || env('STAFF_ROLE_ID'),
+    application: env('TICKET_ROLE_APPLICATION_ID') || env('STAFF_ROLE_ID'),
+  },
   ssuRole: env('SSU_PING_ROLE_ID'),
   pgSsl: env('PGSSL') === 'true',
   port: Number(env('PORT')) || 3000,

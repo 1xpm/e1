@@ -25,11 +25,13 @@ client.on(Events.InteractionCreate, async (i) => {
   try {
     if (i.guildId !== config.guildId) return;
     if (i.isChatInputCommand()) return await commands.run(i);
-    if (i.isModalSubmit() && i.customId === 'ticket:submit') return await tickets.create(i);
+    if (i.isModalSubmit() && i.customId.startsWith('ticket:submit')) {
+      return await tickets.create(i, i.customId.split(':')[2]);
+    }
     if (!i.isButton()) return;
     const [area, action, id] = i.customId.split(':');
     if (area === 'ssu') await ssu.button(i, action, Number(id));
-    else if (action === 'open') await tickets.showForm(i);
+    else if (action === 'open') await tickets.showForm(i, id);
     else if (action === 'close') await tickets.close(i);
   } catch (e) {
     console.error('Interaction failed:', e);
