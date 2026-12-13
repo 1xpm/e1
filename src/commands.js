@@ -1,0 +1,94 @@
+const { SlashCommandBuilder } = require('discord.js');
+const db = require('./db');
+const erlc = require('./erlc');
+const discordStats = require('./discordStats');
+const ssu = require('./ssu');
+const tickets = require('./tickets');
+const { embed, list, md, isStaff, whisper } = require('./ui');
+const { joinLine, killLine } = require('./logs');
+
+const cmd = (name, description) => new SlashCommandBuilder().setName(name).setDescription(description);
+
+const definitions = [
+  cmd('status', 'ER:LC server status'),
+  cmd('players', 'Players currently in the server'),
+  cmd('queue', 'Players waiting to join'),
+  cmd('vehicles', 'Spawned vehicles')
+    .addStringOption((o) => o.setName('owner').setDescription('Filter by Roblox username')),
+  cmd('plate', 'Look up a spawned vehicle by plate')
+    .addStringOption((o) => o.setName('plate').setDescription('Plate, full or partial').setRequired(true)),
+  cmd('discord', 'Discord server stats'),
+  cmd('joinlogs', 'Recent joins and leaves (staff)'),
+  cmd('killlogs', 'Recent kills (staff)'),
+  cmd('ssu', 'Start a server start-up vote (staff)')
+    .addIntegerOption((o) => o.setName('votes').setDescription('Votes needed').setMinValue(1).setMaxValue(100)),
+  cmd('ticketpanel', 'Post the ticket button in this channel (staff)'),
+].map((c) => c.setDMPermission(false).toJSON());
+
+const vehicleLine = (v) =>
+  `**${md(v.Plate || 'No plate')}** ${md(v.Name)} (${md(v.ColorName || 'unknown color')}) owned by ${md(v.Owner)}` +
+  (v.Texture ? `, livery: ${md(v.Texture)}` : '');
+const clean = (s) => String(s ?? '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+
+const handlers = {
+  async status() {
+    const s = await erlc.snapshot();
+    return embed(md(s.Name)).addFields(
+      { name: 'Players', value: `${s.CurrentPlayers}/${s.MaxPlayers}`, inline: true },
+      { name: 'Queue', value: String(s.Queue?.length ?? 0), inline: true },
+      { name: 'Join code', value: md(s.JoinKey || 'None'), inline: true },
+      { name: 'Verification', value: md(s.AccVerifiedReq || 'Unknown'), inline: true },
+      { name: 'Team balance', value: s.TeamBalance ? 'On' : 'Off', inline: true },
+    );
+  },
+  async players() {
+    const s = await erlc.snapshot();
+    const lines = (s.Players ?? []).map(
+      (p) => `${md(erlc.playerName(p.Player))}: ${md(p.Team)}${p.Callsign ? ` [${md(p.Callsign)}]` : ''}`,
+    );
+    return embed(`Players ${s.CurrentPlayers}/${s.MaxPlayers}`, list(lines, 'Nobody is in the server.'));
+  },
+  async queue() {
+    const ids = (await erlc.snapshot()).Queue ?? [];
+    const names = await erlc.robloxNames(ids);
+    return embed(`Queue (${ids.length})`, list(names.map((n, i) => `${i + 1}. ${md(n)}`), 'The queue is empty.'));
+  },
+  async vehicles(i) {
+    const owner = i.options.getString('owner')?.toLowerCase();
+    const found = ((await erlc.snapshot()).Vehicles ?? []).filter((v) => !owner || v.Owner?.toLowerCase() === owner);
+    return embed(`Vehicles (${found.length})`, list(found.map(vehicleLine), 'No matching spawned vehicles.'));
+  },
+  async plate(i) {
+    const wanted = clean(i.options.getString('plate'));
+    if (!wanted) return embed('Plate lookup', 'Enter at least one letter or number.');
+    const found = ((await erlc.snapshot()).Vehicles ?? []).filter((v) => clean(v.Plate).includes(wanted));
+    return embed(`Plate lookup: ${wanted}`, list(found.map(vehicleLine), 'No spawned vehicle has that plate.'));
+  },
+  async discord(i) {
+    const s = await discordStats(i.client);
+    return embed(md(s.name)).addFields(
+      Object.entries({ Members: s.members, Online: s.online, Boosts: s.boosts, Channels: s.channels, Roles: s.roles })
+        .map(([name, v]) => ({ name, value: String(v), inline: true })),
+    );
+  },
+  async joinlogs() {
+    const rows = await db.query('SELECT * FROM join_logs ORDER BY ts DESC LIMIT 20');
+    return embed('Recent joins and leaves', list(rows.map(joinLine), 'No logs yet.'));
+  },
+  async killlogs() {
+    const rows = await db.query('SELECT * FROM kill_logs ORDER BY ts DESC LIMIT 20');
+    return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
+  },
+};
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel']);
+
+async function run(i) {
+  const name = i.commandName;
+  if (staffOnly.has(name) && !isStaff(i)) return i.reply(whisper('Only staff can use this command.'));
+  if (name === 'ssu') return ssu.start(i);
+  if (name === 'ticketpanel') return tickets.panel(i);
+  await i.deferReply(staffOnly.has(name) ? whisper() : {});
+  await i.editReply({ embeds: [await handlers[name](i)] });
+}
+
+module.exports = { definitions, run };

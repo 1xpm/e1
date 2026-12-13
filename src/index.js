@@ -1,0 +1,58 @@
+const { Client, Events, GatewayIntentBits } = require('discord.js');
+const config = require('./config');
+const db = require('./db');
+const commands = require('./commands');
+const ssu = require('./ssu');
+const tickets = require('./tickets');
+const startWeb = require('./web');
+const { startPolling } = require('./logs');
+const { whisper } = require('./ui');
+
+const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+client.once(Events.ClientReady, async () => {
+  console.log(`Logged in as ${client.user.tag}`);
+  try {
+    await client.application.commands.set(commands.definitions, config.guildId);
+    console.log('Slash commands registered');
+  } catch (e) {
+    console.error('Command registration failed. Check GUILD_ID and the bot invite:', e.message);
+  }
+  startPolling(client);
+});
+
+client.on(Events.InteractionCreate, async (i) => {
+  try {
+    if (i.guildId !== config.guildId) return;
+    if (i.isChatInputCommand()) return await commands.run(i);
+    if (i.isModalSubmit() && i.customId === 'ticket:submit') return await tickets.create(i);
+    if (!i.isButton()) return;
+    const [area, action, id] = i.customId.split(':');
+    if (area === 'ssu') await ssu.button(i, action, Number(id));
+    else if (action === 'open') await tickets.showForm(i);
+    else if (action === 'close') await tickets.close(i);
+  } catch (e) {
+    console.error('Interaction failed:', e);
+    const msg = `Something went wrong: ${e.message}`.slice(0, 500);
+    const send = i.deferred || i.replied ? i.followUp(whisper(msg)) : i.reply(whisper(msg));
+    await send.catch(() => {});
+  }
+});
+
+client.on(Events.ChannelDelete, (c) => tickets.markClosed(c.id).catch((e) => console.error(e.message)));
+client.on(Events.Error, (e) => console.error('Discord error:', e.message));
+
+(async () => {
+  await db.init();
+  startWeb(client);
+  await client.login(config.token);
+})().catch((e) => {
+  console.error('Startup failed:', e.message);
+  process.exit(1);
+});
+
+process.on('SIGTERM', async () => {
+  await client.destroy();
+  await db.pool.end();
+  process.exit(0);
+});

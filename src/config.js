@@ -1,0 +1,22 @@
+const required = ['DISCORD_TOKEN', 'GUILD_ID', 'ERLC_SERVER_KEY', 'DATABASE_URL', 'DASHBOARD_PASSWORD'];
+const missing = required.filter((k) => !process.env[k]?.trim());
+if (missing.length) {
+  console.error(`Missing environment variables: ${missing.join(', ')}`);
+  process.exit(1);
+}
+const env = (k) => process.env[k]?.trim() || null;
+
+module.exports = {
+  token: env('DISCORD_TOKEN'),
+  guildId: env('GUILD_ID'),
+  erlcKey: env('ERLC_SERVER_KEY'),
+  databaseUrl: env('DATABASE_URL'),
+  password: env('DASHBOARD_PASSWORD'),
+  staffRole: env('STAFF_ROLE_ID'),
+  ticketCategory: env('TICKET_CATEGORY_ID'),
+  joinChannel: env('JOIN_LOG_CHANNEL_ID'),
+  killChannel: env('KILL_LOG_CHANNEL_ID'),
+  ssuRole: env('SSU_PING_ROLE_ID'),
+  pgSsl: env('PGSSL') === 'true',
+  port: Number(env('PORT')) || 3000,
+};
