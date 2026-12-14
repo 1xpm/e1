@@ -1,6 +1,12 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 const config = require('./config');
 
+// 1 -> 1st, 2 -> 2nd, 11 -> 11th
+function ordinal(n) {
+  const teen = n % 100 >= 11 && n % 100 <= 13;
+  return n + (teen ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+}
+
 async function welcome(member) {
   if (member.guild.id !== config.guildId || member.user.bot) return;
   const channel = await member.guild.channels.fetch(config.welcomeChannel);
@@ -13,7 +19,7 @@ async function welcome(member) {
       .setURL(`https://discord.com/channels/${config.guildId}/${config.infoChannel}`));
   }
   await channel.send({
-    content: `👋 **Welcome**, ${member}! You have arrived in **${config.serverName}**. Your next shift starts here.`,
+    content: `👋 **Welcome** ${member}, you have arrived in **${config.serverName}**. You are our **${ordinal(member.guild.memberCount)}** member!`,
     components: [new ActionRowBuilder().addComponents(buttons)],
     allowedMentions: { users: [member.id] },
   });
