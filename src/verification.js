@@ -40,8 +40,8 @@ async function panel(i) {
   addImage('verify-footer.png');
   box.addSeparatorComponents(new SeparatorBuilder());
   box.addActionRowComponents(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('verify:start').setLabel('Verify').setEmoji('✅').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('verify:brand').setLabel(config.serverName).setEmoji('🛡️')
+    new ButtonBuilder().setCustomId('verify:start').setLabel('Verify').setStyle(ButtonStyle.Success),
+    new ButtonBuilder().setCustomId('verify:brand').setLabel(config.serverName)
       .setStyle(ButtonStyle.Secondary).setDisabled(true),
   ));
 
