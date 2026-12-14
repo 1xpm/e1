@@ -53,7 +53,7 @@ async function panel(i) {
   const text = (content) => new TextDisplayBuilder().setContent(content);
   const line = () => box.addSeparatorComponents(new SeparatorBuilder());
 
-  const intro = text(`## Community Standards | ${config.serverName}\n` +
+  const intro = text(`# Community Standards | ${config.serverName}\n` +
     'Welcome. Every member is expected to follow these standards. They are enforced by our staff team, ' +
     `who may take action at their discretion. Last updated <t:${Math.floor(Date.now() / 1000)}:R>.`);
   box.addTextDisplayComponents(intro);
@@ -66,22 +66,22 @@ async function panel(i) {
   );
   line();
   box.addTextDisplayComponents(text([
-    '### About Our Community',
+    '## About Our Community',
     `${config.serverName} is an ER:LC community focused on realistic and professional roleplay, with police, ` +
       'emergency service and civilian roles, hosted sessions and a dedicated staff team.',
     '',
-    '### Before You Take Part',
+    '## Before you take part',
     '- Read both the Discord rules and the game rules.',
     '- Complete verification to unlock the server.',
     '- Wait for a session to be announced before joining.',
     '- Not knowing a rule is not a defence for breaking it.',
     '',
-    '### Enforcement',
+    '## Enforcement',
     'Staff choose an action based on how serious and how frequent the behaviour is:',
     '**Warning**, **Mute or Kick**, **Temporary Ban**, **Permanent Ban**.',
     '-# Serious offences may skip straight to a ban.',
     '',
-    '### Reports and Appeals',
+    '## Reports and Appeals',
     'Report rule breaking through a ticket and include evidence. To appeal an action, open a ticket, ' +
       'explain what happened and remain respectful while it is reviewed.',
   ].join('\n')));
