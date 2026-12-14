@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ContainerBuilder, EmbedBuilder,
-  MediaGalleryBuilder, MessageFlags, SectionBuilder, SeparatorBuilder, TextDisplayBuilder, ThumbnailBuilder,
+  MediaGalleryBuilder, MessageFlags, SeparatorBuilder, TextDisplayBuilder,
 } = require('discord.js');
 const config = require('./config');
 const { whisper } = require('./ui');
@@ -56,11 +56,7 @@ async function panel(i) {
   const intro = text(`## Community Standards | ${config.serverName}\n` +
     'Welcome. Every member is expected to follow these standards. They are enforced by our staff team, ' +
     `who may take action at their discretion. Last updated <t:${Math.floor(Date.now() / 1000)}:R>.`);
-  const icon = i.guild.iconURL({ extension: 'png', size: 256 });
-  if (icon) {
-    box.addSectionComponents(new SectionBuilder().addTextDisplayComponents(intro)
-      .setThumbnailAccessory(new ThumbnailBuilder().setURL(icon)));
-  } else box.addTextDisplayComponents(intro);
+  box.addTextDisplayComponents(intro);
   line();
   box.addTextDisplayComponents(
     text('> This channel holds our Discord and in-game rules. For information about roles, joining the team ' +
@@ -68,6 +64,28 @@ async function panel(i) {
     text(`> Need help? Our team can support you in ${mention(config.supportChannel, 'our support channel')}. ` +
       `Server information is in ${mention(config.sessionChannel, 'our sessions channel')}.`),
   );
+  line();
+  box.addTextDisplayComponents(text([
+    '### About Our Community',
+    `${config.serverName} is an ER:LC community focused on realistic and professional roleplay, with police, ` +
+      'emergency service and civilian roles, hosted sessions and a dedicated staff team.',
+    '',
+    '### Before You Take Part',
+    '- Read both the Discord rules and the game rules.',
+    '- Complete verification to unlock the server.',
+    '- Wait for a session to be announced before joining.',
+    '- Not knowing a rule is not a defence for breaking it.',
+    '',
+    '### Enforcement',
+    'Staff choose an action based on how serious and how frequent the behaviour is:',
+    '**Warning**, **Mute or Kick**, **Temporary Ban**, **Permanent Ban**.',
+    '-# Serious offences may skip straight to a ban.',
+    '',
+    '### Reports and Appeals',
+    'Report rule breaking through a ticket and include evidence. To appeal an action, open a ticket, ' +
+      'explain what happened and remain respectful while it is reviewed.',
+  ].join('\n')));
+  line();
   const buttons = [link('rules:discord', RULES.discord.title), link('rules:game', RULES.game.title)];
   if (config.robloxGroup?.startsWith('https://')) {
     buttons.push(new ButtonBuilder().setLabel('Our Roblox Group').setStyle(ButtonStyle.Link).setURL(config.robloxGroup));
