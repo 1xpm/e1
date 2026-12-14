@@ -38,7 +38,7 @@ function build(state) {
   const counter = (id, title, about, value) => box.addSectionComponents(
     new SectionBuilder().addTextDisplayComponents(text(`**${title}**\n-# ${about}`)).setButtonAccessory(grey(id, value)));
 
-  box.addTextDisplayComponents(text('## 🎮 Sessions\n> Sessions are hosted at the discretion of our senior team. ' +
+  box.addTextDisplayComponents(text('## Sessions\n> Sessions are hosted at the discretion of our senior team. ' +
     'Watch this channel for votes and start-ups, and please do not ask for a session directly.'));
   line();
   counter('players', 'Players In-Game', 'Everyone currently playing in the server.', state.players);
