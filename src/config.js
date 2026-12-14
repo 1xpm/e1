@@ -30,6 +30,7 @@ module.exports = {
     player: env('TICKET_ROLE_PLAYER_ID') || env('STAFF_ROLE_ID'),
     application: env('TICKET_ROLE_APPLICATION_ID') || env('STAFF_ROLE_ID'),
   },
+  verifiedRole: env('VERIFIED_ROLE_ID'),
   ssuRole: env('SSU_PING_ROLE_ID'),
   pgSsl: env('PGSSL') === 'true',
   port: Number(env('PORT')) || 3000,

@@ -4,6 +4,7 @@ const db = require('./db');
 const commands = require('./commands');
 const ssu = require('./ssu');
 const tickets = require('./tickets');
+const verification = require('./verification');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
@@ -28,7 +29,11 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isModalSubmit() && i.customId.startsWith('ticket:submit')) {
       return await tickets.create(i, i.customId.split(':')[2]);
     }
+    if (i.isModalSubmit() && i.customId.startsWith('verify:submit')) {
+      return await verification.submit(i, i.customId.split(':')[2]);
+    }
     if (!i.isButton()) return;
+    if (i.customId === 'verify:start') return await verification.start(i);
     const [area, action, id] = i.customId.split(':');
     if (area === 'ssu') await ssu.button(i, action, Number(id));
     else if (action === 'open') await tickets.showForm(i, id);

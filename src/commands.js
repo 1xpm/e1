@@ -4,6 +4,7 @@ const erlc = require('./erlc');
 const discordStats = require('./discordStats');
 const ssu = require('./ssu');
 const tickets = require('./tickets');
+const verification = require('./verification');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -23,6 +24,7 @@ const definitions = [
   cmd('ssu', 'Start a server start-up vote (staff)')
     .addIntegerOption((o) => o.setName('votes').setDescription('Votes needed').setMinValue(1).setMaxValue(100)),
   cmd('ticketpanel', 'Post the ticket button in this channel (staff)'),
+  cmd('verifypanel', 'Post the verification panel in this channel (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
 const vehicleLine = (v) =>
@@ -80,13 +82,14 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel']);
 
 async function run(i) {
   const name = i.commandName;
   if (staffOnly.has(name) && !isStaff(i)) return i.reply(whisper('Only staff can use this command.'));
   if (name === 'ssu') return ssu.start(i);
   if (name === 'ticketpanel') return tickets.panel(i);
+  if (name === 'verifypanel') return verification.panel(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
