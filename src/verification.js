@@ -12,7 +12,7 @@ const ASSETS = path.join(__dirname, '..', 'assets');
 async function panel(i) {
   await i.deferReply(whisper());
   const files = [];
-  const box = new ContainerBuilder().setAccentColor(0x89cff0);
+  const box = new ContainerBuilder().setAccentColor(0x565eab);
   const addImage = (name) => {
     const file = path.join(ASSETS, name);
     if (!fs.existsSync(file)) return;
