@@ -10,6 +10,9 @@ pool.on('error', (e) => console.error('Database error:', e.message));
 const query = async (text, params) => (await pool.query(text, params)).rows;
 
 const init = () => pool.query(`
+  CREATE TABLE IF NOT EXISTS panels (
+    name TEXT PRIMARY KEY, channel_id TEXT NOT NULL, message_id TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

@@ -18,7 +18,11 @@ async function request() {
     throw new Error('ER:LC rate limit reached. Try again shortly.');
   }
   if (res.status === 403) throw new Error('ER:LC rejected the server key. Check ERLC_SERVER_KEY.');
-  if (!res.ok) throw new Error(body.message || body.error || `ER:LC API error (HTTP ${res.status})`);
+  if (!res.ok) {
+    const error = new Error(body.message || body.error || `ER:LC API error (HTTP ${res.status})`);
+    error.status = res.status;
+    throw error;
+  }
   cache = { at: Date.now(), data: body };
   return body;
 }

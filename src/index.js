@@ -5,6 +5,7 @@ const commands = require('./commands');
 const ssu = require('./ssu');
 const tickets = require('./tickets');
 const verification = require('./verification');
+const session = require('./session');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
@@ -20,6 +21,7 @@ client.once(Events.ClientReady, async () => {
     console.error('Command registration failed. Check GUILD_ID and the bot invite:', e.message);
   }
   startPolling(client);
+  session.start(client);
 });
 
 client.on(Events.InteractionCreate, async (i) => {
