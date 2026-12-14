@@ -8,6 +8,7 @@ const verification = require('./verification');
 const session = require('./session');
 const stats = require('./stats');
 const welcome = require('./welcome');
+const rules = require('./rules');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
@@ -44,6 +45,7 @@ client.on(Events.InteractionCreate, async (i) => {
       return await verification.submit(i, i.customId.split(':')[2]);
     }
     if (!i.isButton()) return;
+    if (i.customId.startsWith('rules:')) return await rules.show(i, i.customId.split(':')[1]);
     if (i.customId === 'verify:start') return await verification.start(i);
     const [area, action, id] = i.customId.split(':');
     if (area === 'ssu') await ssu.button(i, action, Number(id));
