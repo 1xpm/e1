@@ -69,7 +69,7 @@ async function submit(i, code) {
   }
   try {
     await i.member.roles.add(getRole(i));
-    await i.editReply(`✅ You are verified. Welcome to **${config.serverName}**!`);
+    await i.editReply(`You are verified. Welcome to **${config.serverName}**!`);
   } catch (e) {
     console.error('Verification failed:', e.message);
     await i.editReply('I could not give you the role. Staff: give me Manage Roles and move my role above the verified role.');
