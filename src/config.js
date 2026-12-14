@@ -31,6 +31,8 @@ module.exports = {
     application: env('TICKET_ROLE_APPLICATION_ID') || env('STAFF_ROLE_ID'),
   },
   verifiedRole: env('VERIFIED_ROLE_ID'),
+  welcomeChannel: env('WELCOME_CHANNEL_ID'),
+  infoChannel: env('INFO_CHANNEL_ID'),
   ssuRole: env('SSU_PING_ROLE_ID'),
   pgSsl: env('PGSSL') === 'true',
   port: Number(env('PORT')) || 3000,

@@ -7,11 +7,18 @@ const tickets = require('./tickets');
 const verification = require('./verification');
 const session = require('./session');
 const stats = require('./stats');
+const welcome = require('./welcome');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+// The members intent is privileged, so only request it when welcome messages are switched on.
+const intents = [GatewayIntentBits.Guilds];
+if (config.welcomeChannel) intents.push(GatewayIntentBits.GuildMembers);
+const client = new Client({ intents });
+client.on(Events.GuildMemberAdd, (member) => {
+  if (config.welcomeChannel) welcome(member).catch((e) => console.error('Welcome failed:', e.message));
+});
 
 client.once(Events.ClientReady, async () => {
   console.log(`Logged in as ${client.user.tag}`);
