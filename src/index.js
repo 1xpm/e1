@@ -6,6 +6,7 @@ const ssu = require('./ssu');
 const tickets = require('./tickets');
 const verification = require('./verification');
 const session = require('./session');
+const stats = require('./stats');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
@@ -22,6 +23,7 @@ client.once(Events.ClientReady, async () => {
   }
   startPolling(client);
   session.start(client);
+  stats.start(client);
 });
 
 client.on(Events.InteractionCreate, async (i) => {

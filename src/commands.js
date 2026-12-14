@@ -6,6 +6,7 @@ const ssu = require('./ssu');
 const tickets = require('./tickets');
 const verification = require('./verification');
 const session = require('./session');
+const stats = require('./stats');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -27,6 +28,7 @@ const definitions = [
   cmd('ticketpanel', 'Post the ticket button in this channel (staff)'),
   cmd('verifypanel', 'Post the verification panel in this channel (staff)'),
   cmd('sessionpanel', 'Post the live session panel in this channel (staff)'),
+  cmd('statschannels', 'Create the live Server Info channels (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
 const vehicleLine = (v) =>
@@ -84,7 +86,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels']);
 
 async function run(i) {
   const name = i.commandName;
@@ -93,6 +95,7 @@ async function run(i) {
   if (name === 'ticketpanel') return tickets.panel(i);
   if (name === 'verifypanel') return verification.panel(i);
   if (name === 'sessionpanel') return session.panel(i);
+  if (name === 'statschannels') return stats.setup(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
