@@ -19,7 +19,7 @@ async function welcome(member) {
       .setURL(`https://discord.com/channels/${config.guildId}/${config.infoChannel}`));
   }
   await channel.send({
-    content: `👋 **Welcome** ${member}, you have arrived in **${config.serverName}**. You are our **${ordinal(member.guild.memberCount)}** member!`,
+    content: `👋 **Welcome** ${member}! You have arrived in **${config.serverName}**. You are our **${ordinal(member.guild.memberCount)}** member!`,
     components: [new ActionRowBuilder().addComponents(buttons)],
     allowedMentions: { users: [member.id] },
   });
