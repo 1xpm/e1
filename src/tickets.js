@@ -1,19 +1,22 @@
+const fs = require('fs');
+const path = require('path');
 const {
-  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder, ModalBuilder,
-  PermissionFlagsBits: P, TextInputBuilder, TextInputStyle,
+  ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, ChannelType, ContainerBuilder, EmbedBuilder,
+  MediaGalleryBuilder, MessageFlags, ModalBuilder, PermissionFlagsBits: P, SeparatorBuilder, TextDisplayBuilder,
+  TextInputBuilder, TextInputStyle,
 } = require('discord.js');
 const db = require('./db');
 const config = require('./config');
 const { md, whisper } = require('./ui');
 const { TYPES } = require('./ticketTypes');
 
-const COLOR = 0x89cff0; // baby blue
+const COLOR = 0x565eab;
+const ASSETS = path.join(__dirname, '..', 'assets');
 
 const brand = (title) => new EmbedBuilder().setColor(COLOR).setTitle(title)
   .setFooter({ text: `${config.serverName} • Support Department` });
 
-const button = (id, label, emoji, style) =>
-  new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(emoji).setStyle(style);
+const button = (id, label, style) => new ButtonBuilder().setCustomId(id).setLabel(label).setStyle(style);
 
 // Roles that exist in the server and may handle this ticket type.
 function handlerRoles(guild, type) {
@@ -23,28 +26,42 @@ function handlerRoles(guild, type) {
 
 async function panel(i) {
   await i.deferReply(whisper());
-  const embed = brand('🎫 Support & Ticket Center')
-    .setDescription([
-      `Welcome to **${config.serverName}** support. Open a private ticket and our team will assist you.`,
-      '',
-      '### Departments',
-      ...Object.values(TYPES).map((t) => `${t.emoji} **${t.label}**\n> ${t.summary}`),
-      '',
-      '### Before you open a ticket',
-      '🔹 Select the button that matches your issue.',
-      '🔹 Give accurate and detailed information.',
-      '🔹 Attach screenshots or other evidence when relevant.',
-      '🔹 Do not open several tickets for the same issue.',
-      '🔹 Stay respectful and patient while staff review your request.',
-      '',
-      '-# ⚠️ Abusing the ticket system may result in disciplinary action.',
-    ].join('\n'));
-  const icon = i.guild.iconURL({ size: 256 });
-  if (icon) embed.setThumbnail(icon);
-  const row = new ActionRowBuilder().addComponents(
-    Object.entries(TYPES).map(([key, t]) => button(`ticket:open:${key}`, t.label, t.emoji, t.style)),
-  );
-  await i.channel.send({ embeds: [embed], components: [row] });
+  const files = [];
+  const box = new ContainerBuilder().setAccentColor(COLOR);
+  const addText = (lines) => box.addTextDisplayComponents(new TextDisplayBuilder().setContent(lines.join('\n')));
+  const addImage = (name) => {
+    const file = path.join(ASSETS, name);
+    if (!fs.existsSync(file)) return;
+    files.push(new AttachmentBuilder(file, { name }));
+    box.addMediaGalleryComponents(new MediaGalleryBuilder().addItems((item) => item.setURL(`attachment://${name}`)));
+  };
+
+  addImage('ticket-banner.png');
+  addText([
+    '## Support Centre',
+    `Welcome to **${config.serverName}** support. Select the department that best matches your enquiry to open a private ticket.`,
+  ]);
+  box.addSeparatorComponents(new SeparatorBuilder());
+  addText(['### Departments', ...Object.values(TYPES).map((t) => `**${t.label}**\n> ${t.summary}`)]);
+  box.addSeparatorComponents(new SeparatorBuilder());
+  addText([
+    '### Ticket Guidelines',
+    '- Select the correct department for your enquiry.',
+    '- Provide **accurate and detailed** information.',
+    '- Attach screenshots or other evidence where relevant.',
+    '- Do not open multiple tickets for the same issue.',
+    '- Remain respectful and patient while staff review your request.',
+    '',
+    '*Misuse of the ticket system may result in disciplinary action.*',
+  ]);
+  addImage('ticket-footer.png');
+  box.addSeparatorComponents(new SeparatorBuilder());
+  box.addActionRowComponents(new ActionRowBuilder().addComponents(
+    Object.entries(TYPES).map(([key, t]) => button(`ticket:open:${key}`, t.label, t.style)),
+  ));
+  addText([`-# ${config.serverName} • Support Department`]);
+
+  await i.channel.send({ components: [box], files, flags: MessageFlags.IsComponentsV2 });
   await i.deleteReply();
 }
 
@@ -108,13 +125,13 @@ async function create(i, type = 'general') {
     await db.query('UPDATE tickets SET channel_id=$1 WHERE id=$2', [channel.id, ticket.id]);
     await channel.send({
       content: [`<@${i.user.id}>`, ...roles.map((id) => `<@&${id}>`)].join(' '),
-      embeds: [brand(`${info.emoji} ${info.label} • Ticket #${ticket.id}`)
-        .setDescription('Thank you. A team member will be with you shortly. You can add screenshots or other evidence below.')
+      embeds: [brand(`${info.label} • Ticket #${ticket.id}`)
+        .setDescription('Thank you for contacting us. A member of the team will be with you shortly. You may add any supporting evidence below.')
         .addFields(answers).setTimestamp()],
-      components: [new ActionRowBuilder().addComponents(button('ticket:close', 'Close ticket', '🔒', ButtonStyle.Danger))],
+      components: [new ActionRowBuilder().addComponents(button('ticket:close', 'Close Ticket', ButtonStyle.Danger))],
       allowedMentions: { users: [i.user.id], roles },
     });
-    await i.editReply(`✅ Your **${info.label}** ticket is ready: <#${channel.id}>`);
+    await i.editReply(`Your **${info.label}** ticket is ready: <#${channel.id}>`);
   } catch (e) {
     console.error(`Ticket creation failed (${type}):`, e.message);
     await channel?.delete().catch(() => {});
@@ -131,7 +148,7 @@ async function close(i) {
   const allowed = ticket && (ticket.user_id === i.user.id || i.memberPermissions?.has('ManageGuild')
     || handlerRoles(i.guild, ticket.type).some((id) => i.member.roles.cache.has(id)));
   if (!allowed) return i.reply(whisper('You cannot close this ticket.'));
-  await i.reply('🔒 Ticket closed. This channel will be deleted in 5 seconds.');
+  await i.reply('Ticket closed. This channel will be deleted in 5 seconds.');
   await markClosed(i.channelId);
   setTimeout(() => i.channel.delete().catch((e) => console.error(e.message)), 5000);
 }
