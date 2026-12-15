@@ -24,6 +24,16 @@ function handlerRoles(guild, type) {
   return id && guild.roles.cache.has(id) ? [id] : [];
 }
 
+const ticketRow = (claimed) => new ActionRowBuilder().addComponents(
+  claimed
+    ? button('ticket:unclaim', 'Unclaim', ButtonStyle.Secondary)
+    : button('ticket:claim', 'Claim Ticket', ButtonStyle.Primary),
+  button('ticket:close', 'Close Ticket', ButtonStyle.Danger),
+);
+
+const canHandle = (i, type) => i.memberPermissions?.has('ManageGuild')
+  || handlerRoles(i.guild, type).some((id) => i.member.roles.cache.has(id));
+
 const awaiting = new Set(); // open tickets that nobody has answered yet
 let shown = null;
 
@@ -198,7 +208,7 @@ async function create(i, type = 'general') {
       embeds: [brand(`${info.label} • Ticket #${ticket.id}`)
         .setDescription('Thank you for contacting us. A member of the team will be with you shortly. You may add any supporting evidence below.')
         .addFields(answers).setTimestamp()],
-      components: [new ActionRowBuilder().addComponents(button('ticket:close', 'Close Ticket', ButtonStyle.Danger))],
+      components: [ticketRow(false)],
       allowedMentions: { users: [i.user.id], roles },
     });
     await i.editReply(`Your **${info.label}** ticket is ready: <#${channel.id}>`);
@@ -217,12 +227,43 @@ const markClosed = (channelId) => {
 
 async function close(i) {
   const [ticket] = await db.query('SELECT user_id, type FROM tickets WHERE channel_id=$1', [i.channelId]);
-  const allowed = ticket && (ticket.user_id === i.user.id || i.memberPermissions?.has('ManageGuild')
-    || handlerRoles(i.guild, ticket.type).some((id) => i.member.roles.cache.has(id)));
+  const allowed = ticket && (ticket.user_id === i.user.id || canHandle(i, ticket.type));
   if (!allowed) return i.reply(whisper('You cannot close this ticket.'));
   await i.reply('Ticket closed. This channel will be deleted in 5 seconds.');
   await markClosed(i.channelId);
   setTimeout(() => i.channel.delete().catch((e) => console.error(e.message)), 5000);
 }
 
-module.exports = { panel, start, onMessage, showForm, create, close, markClosed };
+// release = true for the Unclaim button
+async function claim(i, release = false) {
+  const [t] = await db.query(
+    "SELECT user_id, type, claimed_by FROM tickets WHERE channel_id=$1 AND status='open'", [i.channelId]);
+  if (!t) return i.reply(whisper('This ticket is no longer open.'));
+  if (t.user_id === i.user.id || !canHandle(i, t.type)) {
+    return i.reply(whisper('Only staff who handle this department can claim tickets.'));
+  }
+  if (release) {
+    if (t.claimed_by !== i.user.id && !i.memberPermissions?.has('ManageGuild')) {
+      return i.reply(whisper('Only the staff member who claimed this ticket can unclaim it.'));
+    }
+    await db.query('UPDATE tickets SET claimed_by=NULL, claimed_name=NULL WHERE channel_id=$1', [i.channelId]);
+  } else {
+    // The WHERE clause means only one person can win a simultaneous claim.
+    const [won] = await db.query(
+      `UPDATE tickets SET claimed_by=$2, claimed_name=$3, first_response_at=COALESCE(first_response_at, now())
+       WHERE channel_id=$1 AND status='open' AND claimed_by IS NULL RETURNING id`,
+      [i.channelId, i.user.id, i.user.username]);
+    if (!won) return i.reply(whisper(`This ticket is already claimed by <@${t.claimed_by}>.`));
+    awaiting.delete(i.channelId);
+  }
+  const embed = EmbedBuilder.from(i.message.embeds[0]);
+  const fields = (embed.data.fields ?? []).filter((f) => f.name !== 'Claimed by');
+  if (!release) fields.push({ name: 'Claimed by', value: `<@${i.user.id}>` });
+  await i.update({ embeds: [embed.setFields(fields)], components: [ticketRow(!release)] });
+  await i.channel.send({
+    content: release ? `${i.user} has released this ticket.` : `${i.user} has claimed this ticket and will assist you.`,
+    allowedMentions: { parse: [] },
+  });
+}
+
+module.exports = { claim, panel, start, onMessage, showForm, create, close, markClosed };

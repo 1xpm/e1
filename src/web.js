@@ -89,7 +89,7 @@ module.exports = function startWeb(client) {
         ${section('Discord', stats ? [`Members: ${stats.members}`, `Online: ${stats.online}`, `Boosts: ${stats.boosts}`, `Channels: ${stats.channels}`, `Roles: ${stats.roles}`] : [], 'Discord stats unavailable')}
         ${section('Joins and leaves (UTC)', joins.map((r) => `${time(r.ts)} ${name(r.player)} ${r.joined ? 'joined' : 'left'}`), 'No logs yet')}
         ${section('Kills (UTC)', kills.map((r) => `${time(r.ts)} ${name(r.killer)} killed ${name(r.killed)}`), 'No logs yet')}
-        ${section('Open tickets', tickets.map((t) => t.type === 'staff' ? `#${t.id} Staff report (private)` : `#${t.id} ${t.type}, ${t.username}: ${t.reason}`), 'No open tickets')}
+        ${section('Open tickets', tickets.map((t) => (t.type === 'staff' ? `#${t.id} Staff report (private)` : `#${t.id} ${t.type}, ${t.username}: ${t.reason}`) + (t.claimed_name ? ` [claimed by ${t.claimed_name}]` : ' [unclaimed]')), 'No open tickets')}
         ${section('SSU votes', polls.map((p) => `#${p.id} ${p.status}, ${p.yes}/${p.needed}`), 'No votes yet')}
       </div><form method="post" action="/logout"><p><button>Sign out</button></p></form>`));
     } catch (e) {

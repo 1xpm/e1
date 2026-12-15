@@ -52,6 +52,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (area === 'ssu') await ssu.button(i, action, Number(id));
     else if (action === 'open') await tickets.showForm(i, id);
     else if (action === 'close') await tickets.close(i);
+    else if (action === 'claim' || action === 'unclaim') await tickets.claim(i, action === 'unclaim');
   } catch (e) {
     console.error('Interaction failed:', e);
     const msg = `Something went wrong: ${e.message}`.slice(0, 500);
