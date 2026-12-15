@@ -40,8 +40,8 @@ async function panel(i) {
   addImage('verify-footer.png');
   box.addSeparatorComponents(new SeparatorBuilder());
   box.addActionRowComponents(new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('verify:start').setLabel('Verify').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('verify:brand').setLabel(config.serverName)
+    new ButtonBuilder().setCustomId('verify:start').setLabel('Verify').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('verify:brand').setLabel(config.serverName).setEmoji('🛡️')
       .setStyle(ButtonStyle.Secondary).setDisabled(true),
   ));
 
@@ -69,7 +69,7 @@ async function submit(i, code) {
   }
   try {
     await i.member.roles.add(getRole(i));
-    await i.editReply(`You are verified. Welcome to **${config.serverName}**!`);
+    await i.editReply(`✅ You are verified. Welcome to **${config.serverName}**!`);
   } catch (e) {
     console.error('Verification failed:', e.message);
     await i.editReply('I could not give you the role. Staff: give me Manage Roles and move my role above the verified role.');

@@ -28,7 +28,7 @@ const ticketRow = (claimed) => new ActionRowBuilder().addComponents(
   claimed
     ? button('ticket:unclaim', 'Unclaim', ButtonStyle.Secondary)
     : button('ticket:claim', 'Claim Ticket', ButtonStyle.Secondary),
-  button('ticket:close', 'Close Ticket', ButtonStyle.Danger),
+  button('ticket:close', 'Close Ticket', ButtonStyle.Secondary),
 );
 
 const canHandle = (i, type) => i.memberPermissions?.has('ManageGuild')
