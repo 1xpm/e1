@@ -38,14 +38,14 @@ async function panel(i) {
 
   addImage('ticket-banner.png');
   addText([
-    '## Support Centre',
+    '# Support Centre',
     `Welcome to **${config.serverName}** support. Select the department that best matches your enquiry to open a private ticket.`,
   ]);
   box.addSeparatorComponents(new SeparatorBuilder());
-  addText(['### Departments', ...Object.values(TYPES).map((t) => `**${t.label}**\n> ${t.summary}`)]);
+  addText(['## Departments', ...Object.values(TYPES).map((t) => `**${t.label}**\n> ${t.summary}`)]);
   box.addSeparatorComponents(new SeparatorBuilder());
   addText([
-    '### Ticket Guidelines',
+    '## Ticket Guidelines',
     '- Select the correct department for your enquiry.',
     '- Provide **accurate and detailed** information.',
     '- Attach screenshots or other evidence where relevant.',
