@@ -24,8 +24,25 @@ function handlerRoles(guild, type) {
   return id && guild.roles.cache.has(id) ? [id] : [];
 }
 
-async function panel(i) {
-  await i.deferReply(whisper());
+const awaiting = new Set(); // open tickets that nobody has answered yet
+let shown = null;
+
+async function liveStats() {
+  const [{ open }] = await db.query("SELECT count(*)::int AS open FROM tickets WHERE status='open'");
+  const [{ avg }] = await db.query(`SELECT avg(extract(epoch FROM first_response_at - created_at))::float AS avg
+    FROM tickets WHERE first_response_at IS NOT NULL AND created_at > now() - interval '3 days'`);
+  return { open, avg };
+}
+
+function duration(seconds) {
+  const total = Math.max(1, Math.round(seconds / 60));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const part = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  return [h && part(h, 'hour'), (m || !h) && part(m, 'minute')].filter(Boolean).join(' ');
+}
+
+function buildPanel({ open, avg }) {
   const files = [];
   const box = new ContainerBuilder().setAccentColor(COLOR);
   const addText = (lines) => box.addTextDisplayComponents(new TextDisplayBuilder().setContent(lines.join('\n')));
@@ -38,14 +55,14 @@ async function panel(i) {
 
   addImage('ticket-banner.png');
   addText([
-    '# Support Centre',
+    '## Support Centre',
     `Welcome to **${config.serverName}** support. Select the department that best matches your enquiry to open a private ticket.`,
   ]);
   box.addSeparatorComponents(new SeparatorBuilder());
-  addText(['## Departments', ...Object.values(TYPES).map((t) => `**${t.label}**\n> ${t.summary}`)]);
+  addText(['### Departments', ...Object.values(TYPES).map((t) => `**${t.label}**\n> ${t.summary}`)]);
   box.addSeparatorComponents(new SeparatorBuilder());
   addText([
-    '## Ticket Guidelines',
+    '### Ticket Guidelines',
     '- Select the correct department for your enquiry.',
     '- Provide **accurate and detailed** information.',
     '- Attach screenshots or other evidence where relevant.',
@@ -54,15 +71,67 @@ async function panel(i) {
     '',
     '*Misuse of the ticket system may result in disciplinary action.*',
   ]);
+  box.addSeparatorComponents(new SeparatorBuilder());
+  addText([
+    `We currently have **${open}** open ${open === 1 ? 'ticket' : 'tickets'}. ` + (avg == null
+      ? 'Average response times will appear once enough tickets have been answered.'
+      : `Our average response time over the past three days was **${duration(avg)}**.`),
+  ]);
   addImage('ticket-footer.png');
   box.addSeparatorComponents(new SeparatorBuilder());
   box.addActionRowComponents(new ActionRowBuilder().addComponents(
     Object.entries(TYPES).map(([key, t]) => button(`ticket:open:${key}`, t.label, t.style)),
   ));
   addText([`-# ${config.serverName} • Support Department`]);
+  return { components: [box], files, flags: MessageFlags.IsComponentsV2 };
+}
 
-  await i.channel.send({ components: [box], files, flags: MessageFlags.IsComponentsV2 });
+async function panel(i) {
+  await i.deferReply(whisper());
+  const data = await liveStats();
+  const message = await i.channel.send(buildPanel(data));
+  await db.query(
+    `INSERT INTO panels (name, channel_id, message_id) VALUES ('ticket',$1,$2)
+     ON CONFLICT (name) DO UPDATE SET channel_id=$1, message_id=$2`, [message.channelId, message.id]);
+  shown = JSON.stringify([data.open, data.avg == null ? null : duration(data.avg)]);
   await i.deleteReply();
+}
+
+// Keeps the open-ticket count and response time on the panel current.
+function start(client) {
+  db.query("SELECT channel_id FROM tickets WHERE status='open' AND first_response_at IS NULL AND channel_id IS NOT NULL")
+    .then((rows) => rows.forEach((r) => awaiting.add(r.channel_id)))
+    .catch((e) => console.error(e.message));
+  const update = async () => {
+    try {
+      const [saved] = await db.query("SELECT * FROM panels WHERE name='ticket'");
+      if (saved) {
+        const data = await liveStats();
+        const key = JSON.stringify([data.open, data.avg == null ? null : duration(data.avg)]);
+        if (key !== shown) {
+          const channel = await client.channels.fetch(saved.channel_id);
+          const message = await channel.messages.fetch(saved.message_id);
+          await message.edit({ ...buildPanel(data), attachments: [] });
+          shown = key;
+        }
+      }
+    } catch (e) {
+      if (e.code === 10003 || e.code === 10008) await db.query("DELETE FROM panels WHERE name='ticket'").catch(() => {});
+      else console.error('Ticket panel update failed:', e.message);
+    }
+    setTimeout(update, 5 * 60_000);
+  };
+  update();
+}
+
+// The first message from anyone other than the ticket owner counts as the response.
+async function onMessage(m) {
+  if (!awaiting.has(m.channelId) || m.author.bot) return;
+  const [t] = await db.query(
+    `UPDATE tickets SET first_response_at=now()
+     WHERE channel_id=$1 AND status='open' AND first_response_at IS NULL AND user_id<>$2 RETURNING id`,
+    [m.channelId, m.author.id]);
+  if (t) awaiting.delete(m.channelId);
 }
 
 // Returns the user's open ticket of this type, clearing records whose channel is gone.
@@ -123,6 +192,7 @@ async function create(i, type = 'general') {
       ],
     });
     await db.query('UPDATE tickets SET channel_id=$1 WHERE id=$2', [channel.id, ticket.id]);
+    awaiting.add(channel.id);
     await channel.send({
       content: [`<@${i.user.id}>`, ...roles.map((id) => `<@&${id}>`)].join(' '),
       embeds: [brand(`${info.label} • Ticket #${ticket.id}`)
@@ -140,8 +210,10 @@ async function create(i, type = 'general') {
   }
 }
 
-const markClosed = (channelId) =>
-  db.query("UPDATE tickets SET status='closed', closed_at=now() WHERE channel_id=$1 AND status='open'", [channelId]);
+const markClosed = (channelId) => {
+  awaiting.delete(channelId);
+  return db.query("UPDATE tickets SET status='closed', closed_at=now() WHERE channel_id=$1 AND status='open'", [channelId]);
+};
 
 async function close(i) {
   const [ticket] = await db.query('SELECT user_id, type FROM tickets WHERE channel_id=$1', [i.channelId]);
@@ -153,4 +225,4 @@ async function close(i) {
   setTimeout(() => i.channel.delete().catch((e) => console.error(e.message)), 5000);
 }
 
-module.exports = { panel, showForm, create, close, markClosed };
+module.exports = { panel, start, onMessage, showForm, create, close, markClosed };
