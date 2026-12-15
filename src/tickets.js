@@ -73,7 +73,7 @@ function buildPanel({ open, avg }) {
   ]);
   box.addSeparatorComponents(new SeparatorBuilder());
   addText([
-    `We currently have **${open}** open ${open === 1 ? 'ticket' : 'tickets'}. ` + (avg == null
+    `-# We currently have **${open}** open ${open === 1 ? 'ticket' : 'tickets'}. ` + (avg == null
       ? 'Average response times will appear once enough tickets have been answered.'
       : `Our average response time over the past three days was **${duration(avg)}**.`),
   ]);
