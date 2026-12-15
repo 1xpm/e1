@@ -14,7 +14,7 @@ const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
 
 // The members intent is privileged, so only request it when welcome messages are switched on.
-const intents = [GatewayIntentBits.Guilds];
+const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
 if (config.welcomeChannel) intents.push(GatewayIntentBits.GuildMembers);
 const client = new Client({ intents });
 client.on(Events.GuildMemberAdd, (member) => {
@@ -32,6 +32,7 @@ client.once(Events.ClientReady, async () => {
   startPolling(client);
   session.start(client);
   stats.start(client);
+  tickets.start(client);
 });
 
 client.on(Events.InteractionCreate, async (i) => {
@@ -59,6 +60,9 @@ client.on(Events.InteractionCreate, async (i) => {
   }
 });
 
+client.on(Events.MessageCreate, (m) => {
+  if (m.guildId === config.guildId) tickets.onMessage(m).catch((e) => console.error(e.message));
+});
 client.on(Events.ChannelDelete, (c) => tickets.markClosed(c.id).catch((e) => console.error(e.message)));
 client.on(Events.Error, (e) => console.error('Discord error:', e.message));
 

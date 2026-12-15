@@ -35,6 +35,7 @@ const init = () => pool.query(`
     channel_id TEXT, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ
   );
+  ALTER TABLE tickets ADD COLUMN IF NOT EXISTS first_response_at TIMESTAMPTZ;
   ALTER TABLE tickets ADD COLUMN IF NOT EXISTS type TEXT NOT NULL DEFAULT 'general';
   DROP INDEX IF EXISTS one_open_ticket;
   CREATE UNIQUE INDEX IF NOT EXISTS one_open_ticket_per_type ON tickets (user_id, type) WHERE status = 'open';
