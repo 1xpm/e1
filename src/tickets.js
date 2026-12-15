@@ -27,7 +27,7 @@ function handlerRoles(guild, type) {
 const ticketRow = (claimed) => new ActionRowBuilder().addComponents(
   claimed
     ? button('ticket:unclaim', 'Unclaim', ButtonStyle.Secondary)
-    : button('ticket:claim', 'Claim Ticket', ButtonStyle.Primary),
+    : button('ticket:claim', 'Claim Ticket', ButtonStyle.Secondary),
   button('ticket:close', 'Close Ticket', ButtonStyle.Danger),
 );
 
@@ -239,8 +239,12 @@ async function claim(i, release = false) {
   const [t] = await db.query(
     "SELECT user_id, type, claimed_by FROM tickets WHERE channel_id=$1 AND status='open'", [i.channelId]);
   if (!t) return i.reply(whisper('This ticket is no longer open.'));
-  if (t.user_id === i.user.id || !canHandle(i, t.type)) {
-    return i.reply(whisper('Only staff who handle this department can claim tickets.'));
+  if (t.user_id === i.user.id) return i.reply(whisper('You cannot claim or release your own ticket.'));
+  if (!canHandle(i, t.type)) {
+    const role = handlerRoles(i.guild, t.type)[0];
+    return i.reply(whisper(role
+      ? `You need the <@&${role}> role to handle this type of ticket.`
+      : 'No staff role is set for this ticket type. An administrator needs to set it in the bot variables.'));
   }
   if (release) {
     if (t.claimed_by !== i.user.id && !i.memberPermissions?.has('ManageGuild')) {
