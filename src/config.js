@@ -37,6 +37,7 @@ module.exports = {
   supportChannel: env('SUPPORT_CHANNEL_ID'),
   sessionChannel: env('SESSION_CHANNEL_ID'),
   robloxGroup: env('ROBLOX_GROUP_URL'),
+  serverShort: env('SERVER_SHORT') || 'UKWL',
   ssuRole: env('SSU_PING_ROLE_ID'),
   pgSsl: env('PGSSL') === 'true',
   port: Number(env('PORT')) || 3000,

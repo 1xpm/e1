@@ -9,6 +9,7 @@ const session = require('./session');
 const stats = require('./stats');
 const welcome = require('./welcome');
 const rules = require('./rules');
+const applications = require('./applications');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
@@ -45,6 +46,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (i.isModalSubmit() && i.customId.startsWith('verify:submit')) {
       return await verification.submit(i, i.customId.split(':')[2]);
     }
+    if (i.isStringSelectMenu() && i.customId === 'apps:select') return await applications.show(i);
     if (!i.isButton()) return;
     if (i.customId.startsWith('rules:')) return await rules.show(i, i.customId.split(':')[1]);
     if (i.customId === 'verify:start') return await verification.start(i);

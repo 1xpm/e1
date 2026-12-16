@@ -8,6 +8,7 @@ const verification = require('./verification');
 const session = require('./session');
 const stats = require('./stats');
 const rules = require('./rules');
+const applications = require('./applications');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -31,6 +32,7 @@ const definitions = [
   cmd('sessionpanel', 'Post the live session panel in this channel (staff)'),
   cmd('statschannels', 'Create the live Server Info channels (staff)'),
   cmd('rulespanel', 'Post the rules panel in this channel (staff)'),
+  cmd('applicationspanel', 'Post the applications panel in this channel (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
 const vehicleLine = (v) =>
@@ -88,7 +90,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel']);
 
 async function run(i) {
   const name = i.commandName;
@@ -99,6 +101,7 @@ async function run(i) {
   if (name === 'sessionpanel') return session.panel(i);
   if (name === 'statschannels') return stats.setup(i);
   if (name === 'rulespanel') return rules.panel(i);
+  if (name === 'applicationspanel') return applications.panel(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
