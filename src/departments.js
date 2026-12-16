@@ -1,5 +1,6 @@
 // Edit the text here. "short" shows in the dropdown (100 characters max), "about" shows after selecting.
 // Optional images in the assets folder: dept-<key>.png (banner) and dept-<key>-logo.png (small logo).
+// "apply" adds an Apply Now link button (only the Staff Team has one).
 // Optional Railway variable per department: the "discord" one is the link for the Department Discord button.
 module.exports = [
   {
@@ -33,5 +34,6 @@ module.exports = [
     about: 'Help run the community. Staff moderate the server, host sessions, support players and uphold ' +
       'our rules. Members are chosen for maturity, activity and good judgement.',
     discord: process.env.DEPT_STAFF_DISCORD,
+    apply: 'https://melon.ly/form/7507158158683410432',
   },
 ];

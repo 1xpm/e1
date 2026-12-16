@@ -72,13 +72,14 @@ async function show(i) {
   k.image(`dept-${d.key}.png`);
   k.line();
   k.section(`## ${d.name}\n${d.about}`, `dept-${d.key}-logo.png`);
-  k.line();
+  const link = (label, url) => new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url);
   const buttons = [];
-  if (d.discord?.startsWith('https://')) {
-    buttons.push(new ButtonBuilder().setLabel('Department Discord').setStyle(ButtonStyle.Link).setURL(d.discord));
+  if (d.discord?.startsWith('https://')) buttons.push(link('Department Discord', d.discord));
+  if (d.apply) buttons.push(link('Apply Now', d.apply));
+  if (buttons.length) {
+    k.line();
+    k.box.addActionRowComponents(new ActionRowBuilder().addComponents(buttons));
   }
-  buttons.push(new ButtonBuilder().setCustomId('ticket:open:application').setLabel('Apply Now').setStyle(ButtonStyle.Secondary));
-  k.box.addActionRowComponents(new ActionRowBuilder().addComponents(buttons));
   await i.reply({ components: [k.box], files: k.files, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
 }
 
