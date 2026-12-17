@@ -5,7 +5,6 @@ const {
   MessageFlags, SectionBuilder, SeparatorBuilder, StringSelectMenuBuilder, TextDisplayBuilder, ThumbnailBuilder,
 } = require('discord.js');
 const config = require('./config');
-const db = require('./db');
 const departments = require('./departments');
 const { whisper } = require('./ui');
 
@@ -46,94 +45,37 @@ async function mailEmoji(guild) {
   return emojis?.find((e) => e.name === 'wl_mail')?.toString() ?? '';
 }
 
-const KINDS = { fastpass: 'Fast Pass', direct: 'Direct Entry', application: 'Application' };
-
-// Anything not set yet counts as closed.
-async function statuses() {
-  const map = {};
-  for (const r of await db.query('SELECT dept, kind, status FROM dept_status')) (map[r.dept] ??= {})[r.kind] = r.status;
-  return (key) => Object.fromEntries(Object.keys(KINDS).map((k) => [k, map[key]?.[k] === 'open' ? 'Open' : 'Closed']));
-}
-
-async function buildPanel(guild) {
+async function panel(i) {
+  await i.deferReply(whisper());
   const k = kit();
-  const statusOf = await statuses();
-  const emoji = await mailEmoji(guild);
+  const emoji = await mailEmoji(i.guild);
   k.image('applications-banner.png');
   k.line();
   k.section(`## ${emoji} Applications: ${config.serverShort}`.replace('##  ', '## ') +
-    '\nWelcome to our applications centre. Select a department below to see what it does and how to apply.\n\n' +
+    '\nWelcome to our applications centre. All departments can be seen below. ' +
+    'Select a department to see what it does and how to apply.\n\n' +
     '-# Applications are reviewed by Server Management and Staff.', 'applications-logo.png');
-  k.line();
-  k.box.addTextDisplayComponents(k.text(['### Recruitment Status', ...departments.map((d) => {
-    const st = statusOf(d.key);
-    return `**${d.name}**\n-# ${Object.entries(KINDS).map(([key, label]) => `${label}: ${st[key]}`).join(' • ')}`;
-  })].join('\n')));
   k.line();
   k.box.addActionRowComponents(new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId('apps:select').setPlaceholder('Select a department')
       .addOptions(departments.map((d) => ({ label: d.name, description: d.short, value: d.key })))));
   k.line();
   k.image('applications-footer.png');
-  return { components: [k.box], files: k.files, flags: MessageFlags.IsComponentsV2 };
-}
-
-async function panel(i) {
-  await i.deferReply(whisper());
-  const message = await i.channel.send(await buildPanel(i.guild));
-  await db.query(
-    `INSERT INTO panels (name, channel_id, message_id) VALUES ('applications',$1,$2)
-     ON CONFLICT (name) DO UPDATE SET channel_id=$1, message_id=$2`, [message.channelId, message.id]);
+  await i.channel.send({ components: [k.box], files: k.files, flags: MessageFlags.IsComponentsV2 });
   await i.deleteReply();
-}
-
-// /applicationstatus: staff change a status, then the posted panel is refreshed.
-async function setStatus(i) {
-  await i.deferReply(whisper());
-  const dept = i.options.getString('department');
-  const kind = i.options.getString('type');
-  const status = i.options.getString('status');
-  const keys = dept === 'all' ? departments.map((d) => d.key) : [dept];
-  for (const key of keys) {
-    await db.query(
-      `INSERT INTO dept_status (dept, kind, status) VALUES ($1,$2,$3)
-       ON CONFLICT (dept, kind) DO UPDATE SET status=$3`, [key, kind, status]);
-  }
-  let refreshed = true;
-  try {
-    const [saved] = await db.query("SELECT * FROM panels WHERE name='applications'");
-    if (saved) {
-      const channel = await i.client.channels.fetch(saved.channel_id);
-      const message = await channel.messages.fetch(saved.message_id);
-      await message.edit({ ...(await buildPanel(i.guild)), attachments: [] });
-    }
-  } catch (e) {
-    refreshed = false;
-    console.error('Applications panel refresh failed:', e.message);
-  }
-  const name = dept === 'all' ? 'All departments' : departments.find((d) => d.key === dept).name;
-  await i.editReply(`${name}: ${KINDS[kind]} is now **${status === 'open' ? 'Open' : 'Closed'}**.` +
-    (refreshed ? '' : ' I could not refresh the panel. Run /applicationspanel again.'));
 }
 
 async function show(i) {
   const d = departments.find((x) => x.key === i.values[0]);
   if (!d) return i.reply(whisper('This menu is out of date. Ask staff to post a new panel.'));
   const k = kit();
-  const st = (await statuses())(d.key);
   k.image(`dept-${d.key}.png`);
   k.line();
   k.section(`## ${d.name}\n${d.about}`, `dept-${d.key}-logo.png`);
-  k.line();
-  k.box.addTextDisplayComponents(k.text(['### Recruitment Status',
-    ...Object.entries(KINDS).map(([key, label]) => `**${label}:** ${st[key]}`)].join('\n')));
   const link = (label, url) => new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url);
   const buttons = [];
   if (d.discord?.startsWith('https://')) buttons.push(link('Department Discord', d.discord));
-  if (d.apply) {
-    const open = st.application === 'Open';
-    buttons.push(link(open ? 'Apply Now' : 'Applications Closed', d.apply).setDisabled(!open));
-  }
+  if (d.apply) buttons.push(link('Apply Now', d.apply));
   if (buttons.length) {
     k.line();
     k.box.addActionRowComponents(new ActionRowBuilder().addComponents(buttons));
@@ -141,4 +83,4 @@ async function show(i) {
   await i.reply({ components: [k.box], files: k.files, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
 }
 
-module.exports = { panel, show, setStatus, departments };
+module.exports = { panel, show };
