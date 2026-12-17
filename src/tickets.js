@@ -34,6 +34,26 @@ const ticketRow = (claimed) => new ActionRowBuilder().addComponents(
 const canHandle = (i, type) => i.memberPermissions?.has('ManageGuild')
   || handlerRoles(i.guild, type).some((id) => i.member.roles.cache.has(id));
 
+const creating = new Map();
+
+// Uses the category from your variables if set. Otherwise finds or creates "<Department> Tickets".
+function categoryFor(guild, type) {
+  const configured = config.ticketCategories[type];
+  if (configured && guild.channels.cache.get(configured)?.type === ChannelType.GuildCategory) {
+    return Promise.resolve(configured);
+  }
+  const name = `${TYPES[type].label} Tickets`;
+  if (!creating.has(type)) {
+    const found = guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name === name);
+    creating.set(type, (found ? Promise.resolve(found) : guild.channels.create({
+      name,
+      type: ChannelType.GuildCategory,
+      permissionOverwrites: [{ id: guild.roles.everyone.id, deny: [P.ViewChannel] }],
+    })).then((c) => c.id).finally(() => creating.delete(type)));
+  }
+  return creating.get(type);
+}
+
 const awaiting = new Set(); // open tickets that nobody has answered yet
 let shown = null;
 
@@ -192,7 +212,7 @@ async function create(i, type = 'general') {
     channel = await i.guild.channels.create({
       name: `${type}-${i.user.username.replace(/[^a-z0-9]/gi, '').slice(0, 20) || 'user'}-${ticket.id}`,
       type: ChannelType.GuildText,
-      parent: config.ticketCategories[type],
+      parent: await categoryFor(i.guild, type),
       topic: `${info.label} ticket #${ticket.id}`,
       permissionOverwrites: [
         { id: i.guild.roles.everyone.id, deny: [P.ViewChannel] },

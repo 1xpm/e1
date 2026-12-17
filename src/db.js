@@ -13,6 +13,9 @@ const init = () => pool.query(`
   CREATE TABLE IF NOT EXISTS panels (
     name TEXT PRIMARY KEY, channel_id TEXT NOT NULL, message_id TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS dept_status (
+    dept TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY (dept, kind)
+  );
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

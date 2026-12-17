@@ -33,6 +33,15 @@ const definitions = [
   cmd('statschannels', 'Create the live Server Info channels (staff)'),
   cmd('rulespanel', 'Post the rules panel in this channel (staff)'),
   cmd('applicationspanel', 'Post the applications panel in this channel (staff)'),
+  cmd('applicationstatus', 'Open or close Fast Pass, Direct Entry or Applications (staff)')
+    .addStringOption((o) => o.setName('department').setDescription('Which department').setRequired(true).addChoices(
+      ...require('./departments').map((d) => ({ name: d.name, value: d.key })),
+      { name: 'All departments', value: 'all' }))
+    .addStringOption((o) => o.setName('type').setDescription('What to change').setRequired(true).addChoices(
+      { name: 'Fast Pass', value: 'fastpass' }, { name: 'Direct Entry', value: 'direct' },
+      { name: 'Application', value: 'application' }))
+    .addStringOption((o) => o.setName('status').setDescription('New status').setRequired(true).addChoices(
+      { name: 'Open', value: 'open' }, { name: 'Closed', value: 'closed' })),
 ].map((c) => c.setDMPermission(false).toJSON());
 
 const vehicleLine = (v) =>
@@ -90,7 +99,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus']);
 
 async function run(i) {
   const name = i.commandName;
@@ -102,6 +111,7 @@ async function run(i) {
   if (name === 'statschannels') return stats.setup(i);
   if (name === 'rulespanel') return rules.panel(i);
   if (name === 'applicationspanel') return applications.panel(i);
+  if (name === 'applicationstatus') return applications.setStatus(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
