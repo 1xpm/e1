@@ -91,7 +91,7 @@ async function change(i, kind) {
     lose && `> \`${title(k.takeLabel)}:\` ${md(lose.name)}`,
     `> \`Reason:\` ${md(reason.replace(/\s+/g, ' '))}`,
   ].filter(Boolean);
-  const notice = new EmbedBuilder().setColor(COLOR).setTitle('Staff Notice').setDescription([
+  const notice = new EmbedBuilder().setColor(COLOR).setTitle('Department Notice').setDescription([
     `${k.opening ?? ''}You were recently ${k.verb} within **${md(i.guild.name)}** by your superior. Review the details below for more information.`,
     '',
     ...lines,
