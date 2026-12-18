@@ -54,6 +54,11 @@ const definitions = [
     .addRoleOption((o) => o.setName('previous_rank').setDescription('The rank to remove').setRequired(true))
     .addStringOption((o) => o.setName('reason').setDescription('Reason, sent to the member').setRequired(true).setMaxLength(500))
     .addRoleOption((o) => o.setName('rank').setDescription('A lower rank to give instead')),
+  cmd('strike', 'Give a member a strike role and send them a DM with the reason (staff)')
+    .addUserOption((o) => o.setName('user').setDescription('Who is receiving the strike').setRequired(true))
+    .addRoleOption((o) => o.setName('strike').setDescription('The strike role to give').setRequired(true))
+    .addStringOption((o) => o.setName('reason').setDescription('Reason, sent to the member').setRequired(true).setMaxLength(500))
+    .addRoleOption((o) => o.setName('previous_strike').setDescription('Their earlier strike role, to remove')),
   cmd('syncroles', 'Match main server roles to LFB ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
@@ -112,7 +117,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'syncroles']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles']);
 
 async function run(i) {
   const name = i.commandName;
@@ -125,7 +130,7 @@ async function run(i) {
   if (name === 'rulespanel') return rules.panel(i);
   if (name === 'applicationspanel') return applications.panel(i);
   if (name === 'applicationstatus') return applications.setStatus(i);
-  if (name === 'promote' || name === 'demote') return ranks.change(i, name);
+  if (name === 'promote' || name === 'demote' || name === 'strike') return ranks.change(i, name);
   if (name === 'syncroles') return rolesync.syncAll(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });

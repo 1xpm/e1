@@ -43,7 +43,7 @@ client.once(Events.ClientReady, async () => {
   }
   if (config.lfbGuildId) {
     try {
-      await client.application.commands.set(commands.definitions.filter((c) => ['promote', 'demote'].includes(c.name)), config.lfbGuildId);
+      await client.application.commands.set(commands.definitions.filter((c) => ['promote', 'demote', 'strike'].includes(c.name)), config.lfbGuildId);
       console.log('LFB slash commands registered');
     } catch (e) {
       console.error('LFB command registration failed. Is the bot in the LFB server?', e.message);
@@ -58,7 +58,7 @@ client.once(Events.ClientReady, async () => {
 client.on(Events.InteractionCreate, async (i) => {
   try {
     const inLfb = config.lfbGuildId && i.guildId === config.lfbGuildId;
-    if (i.guildId !== config.guildId && !(inLfb && i.isChatInputCommand() && ['promote', 'demote'].includes(i.commandName))) return;
+    if (i.guildId !== config.guildId && !(inLfb && i.isChatInputCommand() && ['promote', 'demote', 'strike'].includes(i.commandName))) return;
     if (i.isChatInputCommand()) return await commands.run(i);
     if (i.isModalSubmit() && i.customId.startsWith('ticket:submit')) {
       return await tickets.create(i, i.customId.split(':')[2]);
