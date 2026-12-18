@@ -16,8 +16,8 @@ const list = (lines, empty) => {
   return out;
 };
 const md = (s) => escapeMarkdown(String(s ?? ''));
-const isStaff = (i) =>
-  i.memberPermissions?.has('ManageGuild') || Boolean(config.staffRole && i.member.roles.cache.has(config.staffRole));
+const isStaff = (i) => i.memberPermissions?.has('ManageGuild')
+  || [config.staffRole, config.lfbStaffRole].some((id) => id && i.member.roles.cache.has(id));
 const whisper = (content) => ({ content, flags: MessageFlags.Ephemeral });
 
 module.exports = { embed, list, md, isStaff, whisper };

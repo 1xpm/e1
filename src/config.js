@@ -6,6 +6,16 @@ if (missing.length) {
 }
 const env = (k) => process.env[k]?.trim() || null;
 
+// ROLE_SYNC=lfbRoleId:mainRoleId,lfbRoleId:mainRoleId
+const roleSync = (env('ROLE_SYNC') || '').split(',').map((s) => s.trim()).filter(Boolean).map((pair) => {
+  const [lfb, main] = pair.split(':').map((x) => x.trim());
+  if (!/^\d{17,20}$/.test(lfb || '') || !/^\d{17,20}$/.test(main || '')) {
+    console.warn(`Ignoring invalid ROLE_SYNC entry: ${pair}`);
+    return null;
+  }
+  return { lfb, main };
+}).filter(Boolean);
+
 module.exports = {
   token: env('DISCORD_TOKEN'),
   guildId: env('GUILD_ID'),
@@ -38,6 +48,10 @@ module.exports = {
   sessionChannel: env('SESSION_CHANNEL_ID'),
   robloxGroup: env('ROBLOX_GROUP_URL'),
   serverShort: env('SERVER_SHORT') || 'UKWL',
+  lfbGuildId: env('LFB_GUILD_ID'),
+  lfbStaffRole: env('LFB_STAFF_ROLE_ID'),
+  promoLogs: { [env('GUILD_ID')]: env('PROMO_LOG_CHANNEL_ID'), [env('LFB_GUILD_ID')]: env('LFB_PROMO_LOG_CHANNEL_ID') },
+  roleSync,
   ssuRole: env('SSU_PING_ROLE_ID'),
   pgSsl: env('PGSSL') === 'true',
   port: Number(env('PORT')) || 3000,

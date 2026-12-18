@@ -10,16 +10,27 @@ const stats = require('./stats');
 const welcome = require('./welcome');
 const rules = require('./rules');
 const applications = require('./applications');
+const rolesync = require('./rolesync');
 const startWeb = require('./web');
 const { startPolling } = require('./logs');
 const { whisper } = require('./ui');
 
-// The members intent is privileged, so only request it when welcome messages are switched on.
+// The members intent is privileged, so only request it when welcome messages or LFB role sync need it.
 const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
-if (config.welcomeChannel) intents.push(GatewayIntentBits.GuildMembers);
+if (config.welcomeChannel || config.lfbGuildId) intents.push(GatewayIntentBits.GuildMembers);
 const client = new Client({ intents });
+const logError = (label) => (e) => console.error(`${label}:`, e.message);
 client.on(Events.GuildMemberAdd, (member) => {
-  if (config.welcomeChannel) welcome(member).catch((e) => console.error('Welcome failed:', e.message));
+  if (config.welcomeChannel) welcome(member).catch(logError('Welcome failed'));
+  // Someone who already holds an LFB rank gets their main server role when they join.
+  if (member.guild.id === config.guildId) rolesync.syncUser(client, member.id).catch(logError('Role sync failed'));
+});
+// LFB rank changes: roles added or removed there are mirrored in the main server.
+client.on(Events.GuildMemberUpdate, (_, member) => {
+  if (member.guild.id === config.lfbGuildId) rolesync.syncUser(client, member.id, member).catch(logError('Role sync failed'));
+});
+client.on(Events.GuildMemberRemove, (member) => {
+  if (member.guild.id === config.lfbGuildId) rolesync.syncUser(client, member.id, null).catch(logError('Role sync failed'));
 });
 
 client.once(Events.ClientReady, async () => {
@@ -30,6 +41,14 @@ client.once(Events.ClientReady, async () => {
   } catch (e) {
     console.error('Command registration failed. Check GUILD_ID and the bot invite:', e.message);
   }
+  if (config.lfbGuildId) {
+    try {
+      await client.application.commands.set(commands.definitions.filter((c) => ['promote', 'demote'].includes(c.name)), config.lfbGuildId);
+      console.log('LFB slash commands registered');
+    } catch (e) {
+      console.error('LFB command registration failed. Is the bot in the LFB server?', e.message);
+    }
+  }
   startPolling(client);
   session.start(client);
   stats.start(client);
@@ -38,7 +57,8 @@ client.once(Events.ClientReady, async () => {
 
 client.on(Events.InteractionCreate, async (i) => {
   try {
-    if (i.guildId !== config.guildId) return;
+    const inLfb = config.lfbGuildId && i.guildId === config.lfbGuildId;
+    if (i.guildId !== config.guildId && !(inLfb && i.isChatInputCommand() && ['promote', 'demote'].includes(i.commandName))) return;
     if (i.isChatInputCommand()) return await commands.run(i);
     if (i.isModalSubmit() && i.customId.startsWith('ticket:submit')) {
       return await tickets.create(i, i.customId.split(':')[2]);

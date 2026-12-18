@@ -16,6 +16,10 @@ const init = () => pool.query(`
   CREATE TABLE IF NOT EXISTS dept_status (
     dept TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY (dept, kind)
   );
+  CREATE TABLE IF NOT EXISTS rank_changes (
+    id SERIAL PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL,
+    gained TEXT, lost TEXT, reason TEXT NOT NULL, by_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

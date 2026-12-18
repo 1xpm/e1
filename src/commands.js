@@ -9,6 +9,8 @@ const session = require('./session');
 const stats = require('./stats');
 const rules = require('./rules');
 const applications = require('./applications');
+const ranks = require('./ranks');
+const rolesync = require('./rolesync');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -42,6 +44,17 @@ const definitions = [
       { name: 'Application', value: 'application' }))
     .addStringOption((o) => o.setName('status').setDescription('New status').setRequired(true).addChoices(
       { name: 'Open', value: 'open' }, { name: 'Closed', value: 'closed' })),
+  cmd('promote', 'Promote a member and send them a DM with the reason (staff)')
+    .addUserOption((o) => o.setName('user').setDescription('Who is being promoted').setRequired(true))
+    .addRoleOption((o) => o.setName('rank').setDescription('The new rank to give').setRequired(true))
+    .addStringOption((o) => o.setName('reason').setDescription('Reason, sent to the member').setRequired(true).setMaxLength(500))
+    .addRoleOption((o) => o.setName('previous_rank').setDescription('Their old rank, to remove')),
+  cmd('demote', 'Demote a member and send them a DM with the reason (staff)')
+    .addUserOption((o) => o.setName('user').setDescription('Who is being demoted').setRequired(true))
+    .addRoleOption((o) => o.setName('previous_rank').setDescription('The rank to remove').setRequired(true))
+    .addStringOption((o) => o.setName('reason').setDescription('Reason, sent to the member').setRequired(true).setMaxLength(500))
+    .addRoleOption((o) => o.setName('rank').setDescription('A lower rank to give instead')),
+  cmd('syncroles', 'Match main server roles to LFB ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
 const vehicleLine = (v) =>
@@ -99,7 +112,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'syncroles']);
 
 async function run(i) {
   const name = i.commandName;
@@ -112,6 +125,8 @@ async function run(i) {
   if (name === 'rulespanel') return rules.panel(i);
   if (name === 'applicationspanel') return applications.panel(i);
   if (name === 'applicationstatus') return applications.setStatus(i);
+  if (name === 'promote' || name === 'demote') return ranks.change(i, name);
+  if (name === 'syncroles') return rolesync.syncAll(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
