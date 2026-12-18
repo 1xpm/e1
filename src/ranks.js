@@ -13,7 +13,9 @@ const NOTICE_LOGO = path.join(__dirname, '..', 'assets', 'notice-logo.png');
 const KINDS = {
   promote: {
     title: 'Promotion', done: 'Promotion complete', verb: 'promoted',
-    closing: 'Thank you for your dedication. Be aware, this action was logged as a promotion.',
+    opening: '**Congratulations!** ',
+    closing: 'Well done, and thank you for your hard work and dedication. We are proud to have you on the team. ' +
+      'Be aware, this action was logged as a promotion.',
     give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank', by: 'Promoted by',
   },
   demote: {
@@ -90,7 +92,7 @@ async function change(i, kind) {
     `> \`Reason:\` ${md(reason.replace(/\s+/g, ' '))}`,
   ].filter(Boolean);
   const notice = new EmbedBuilder().setColor(COLOR).setTitle('Staff Notice').setDescription([
-    `You were recently ${k.verb} within **${md(i.guild.name)}** by your superior. Review the details below for more information.`,
+    `${k.opening ?? ''}You were recently ${k.verb} within **${md(i.guild.name)}** by your superior. Review the details below for more information.`,
     '',
     ...lines,
     '',
