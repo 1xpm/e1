@@ -1,24 +1,30 @@
-const { EmbedBuilder } = require('discord.js');
+const fs = require('fs');
+const path = require('path');
+const { AttachmentBuilder, EmbedBuilder } = require('discord.js');
 const config = require('./config');
 const db = require('./db');
 const rolesync = require('./rolesync');
-const { whisper } = require('./ui');
+const { md, whisper } = require('./ui');
 
 const COLOR = 0x565eab;
+const NOTICE_LOGO = path.join(__dirname, '..', 'assets', 'notice-logo.png');
 
 // One shared flow for promotions, demotions and strikes. The options name the role to give and the role to remove.
 const KINDS = {
   promote: {
-    title: 'Promotion', done: 'Promotion complete', dm: 'You have been promoted in',
-    give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank',
+    title: 'Promotion', done: 'Promotion complete', verb: 'promoted',
+    closing: 'Thank you for your dedication. Be aware, this action was logged as a promotion.',
+    give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank', by: 'Promoted by',
   },
   demote: {
-    title: 'Demotion', done: 'Demotion complete', dm: 'You have been demoted in',
-    give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank',
+    title: 'Demotion', done: 'Demotion complete', verb: 'demoted',
+    closing: 'Be aware, this action was logged as a demotion.',
+    give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank', by: 'Demoted by',
   },
   strike: {
-    title: 'Strike', done: 'Strike issued', dm: 'You have received a strike in',
-    give: 'strike', take: 'previous_strike', giveLabel: 'Strike', takeLabel: 'Previous strike', noun: 'strike role',
+    title: 'Strike', done: 'Strike issued', verb: 'issued a strike',
+    closing: 'Be aware, this action was logged as a strike. Further breaches may lead to more serious action.',
+    give: 'strike', take: 'previous_strike', giveLabel: 'Strike', takeLabel: 'Previous strike', noun: 'strike role', by: 'Striked by',
   },
 };
 
@@ -69,16 +75,35 @@ async function change(i, kind) {
     [i.guildId, user.id, kind, gain?.name ?? null, lose?.name ?? null, reason, i.user.id],
   ).catch((e) => console.error('Could not save rank change:', e.message));
 
-  const fields = [
+  const change = [
     { name: k.giveLabel, value: gain ? gain.name : 'None', inline: true },
     { name: k.takeLabel, value: lose ? lose.name : 'None', inline: true },
-    { name: 'Reason', value: reason.slice(0, 1024) },
   ];
+  const why = { name: 'Reason', value: reason.slice(0, 1024) };
+  // The DM is a "Staff Notice" with the details in a quoted block.
+  const title = (text) => text.replace(/\b\w/g, (c) => c.toUpperCase());
+  const lines = [
+    `> \`Member:\` ${user}, ${user.id}`,
+    `> \`Superior:\` ${i.user}, ${i.user.id}`,
+    gain && `> \`${title(k.giveLabel)}:\` ${md(gain.name)}`,
+    lose && `> \`${title(k.takeLabel)}:\` ${md(lose.name)}`,
+    `> \`Reason:\` ${md(reason.replace(/\s+/g, ' '))}`,
+  ].filter(Boolean);
+  const notice = new EmbedBuilder().setColor(COLOR).setTitle('Staff Notice').setDescription([
+    `You were recently ${k.verb} within **${md(i.guild.name)}** by your superior. Review the details below for more information.`,
+    '',
+    ...lines,
+    '',
+    k.closing,
+  ].join('\n'));
+  const files = [];
+  if (fs.existsSync(NOTICE_LOGO)) {
+    files.push(new AttachmentBuilder(NOTICE_LOGO, { name: 'notice-logo.png' }));
+    notice.setThumbnail('attachment://notice-logo.png');
+  }
   let dmSent = true;
   try {
-    await user.send({ embeds: [new EmbedBuilder().setColor(COLOR).setTitle(k.title)
-      .setDescription(`${k.dm} **${i.guild.name}**.`).addFields(fields)
-      .setFooter({ text: i.guild.name }).setTimestamp()] });
+    await user.send({ embeds: [notice], files });
   } catch {
     dmSent = false;
   }
@@ -89,8 +114,9 @@ async function change(i, kind) {
       const channel = await i.client.channels.fetch(logId);
       await channel.send({ embeds: [new EmbedBuilder().setColor(COLOR).setTitle(k.title).addFields(
         { name: 'Member', value: `${user}`, inline: true },
-        { name: 'Actioned by', value: `${i.user}`, inline: true },
-        ...fields,
+        { name: k.by, value: `${i.user}`, inline: true },
+        ...change,
+        why,
         { name: 'DM sent', value: dmSent ? 'Yes' : 'No, their DMs are closed', inline: true },
       ).setTimestamp()], allowedMentions: { parse: [] } });
     } catch (e) {
