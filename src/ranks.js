@@ -14,8 +14,8 @@ const KINDS = {
   promote: {
     title: 'Promotion', done: 'Promotion complete', verb: 'promoted',
     opening: '**Congratulations!** ',
-    closing: 'Well done, and thank you for your hard work and dedication. We are proud to have you on the team. ' +
-      'Be aware, this action was logged as a promotion.',
+    closing: 'Well done, and thank you for your hard work and dedication! We are proud to have you on the team. ' +
+      'Action was logged as a promotion!',
     give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank', by: 'Promoted by',
   },
   demote: {
