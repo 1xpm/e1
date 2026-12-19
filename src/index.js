@@ -17,10 +17,14 @@ const { whisper } = require('./ui');
 
 // The members intent is privileged, so only request it when welcome messages or LFB role sync need it.
 const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages];
-if (config.welcomeChannel || config.lfbGuildId) intents.push(GatewayIntentBits.GuildMembers);
+if (config.welcomeChannel || config.lfbGuildId || config.unverifiedRole) intents.push(GatewayIntentBits.GuildMembers);
 const client = new Client({ intents });
 const logError = (label) => (e) => console.error(`${label}:`, e.message);
 client.on(Events.GuildMemberAdd, (member) => {
+  // New members are held in Unverified until they pass verification.
+  if (config.unverifiedRole && member.guild.id === config.guildId && !member.user.bot) {
+    member.roles.add(config.unverifiedRole, 'New member, awaiting verification').catch(logError('Could not give the Unverified role'));
+  }
   if (config.welcomeChannel) welcome(member).catch(logError('Welcome failed'));
   // Someone who already holds an LFB rank gets their main server role when they join.
   if (member.guild.id === config.guildId) rolesync.syncUser(client, member.id).catch(logError('Role sync failed'));

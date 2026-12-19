@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { ChannelType, SlashCommandBuilder } = require('discord.js');
 const db = require('./db');
 const erlc = require('./erlc');
 const discordStats = require('./discordStats');
@@ -11,6 +11,7 @@ const rules = require('./rules');
 const applications = require('./applications');
 const ranks = require('./ranks');
 const rolesync = require('./rolesync');
+const verifysetup = require('./verifysetup');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -59,6 +60,10 @@ const definitions = [
     .addRoleOption((o) => o.setName('strike').setDescription('The strike role to give').setRequired(true))
     .addStringOption((o) => o.setName('reason').setDescription('Reason, sent to the member').setRequired(true).setMaxLength(500))
     .addRoleOption((o) => o.setName('previous_strike').setDescription('Their earlier strike role, to remove')),
+  cmd('setupverification', 'Hide the server from Unverified except the verification category (admin)')
+    .addChannelOption((o) => o.setName('category').setDescription('The verification category')
+      .setRequired(true).addChannelTypes(ChannelType.GuildCategory))
+    .addChannelOption((o) => o.setName('also_visible').setDescription('A channel or category Unverified can also read, such as rules')),
   cmd('syncroles', 'Match main server roles to LFB ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
@@ -117,7 +122,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles', 'setupverification']);
 
 async function run(i) {
   const name = i.commandName;
@@ -132,6 +137,7 @@ async function run(i) {
   if (name === 'applicationstatus') return applications.setStatus(i);
   if (name === 'promote' || name === 'demote' || name === 'strike') return ranks.change(i, name);
   if (name === 'syncroles') return rolesync.syncAll(i);
+  if (name === 'setupverification') return verifysetup.setup(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
