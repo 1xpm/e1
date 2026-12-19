@@ -20,6 +20,8 @@ const init = () => pool.query(`
     id SERIAL PRIMARY KEY, guild_id TEXT NOT NULL, user_id TEXT NOT NULL, kind TEXT NOT NULL,
     gained TEXT, lost TEXT, reason TEXT NOT NULL, by_id TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
+  CREATE TABLE IF NOT EXISTS verify_config (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS verify_roles (role_id TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS join_logs (
     player TEXT NOT NULL, joined BOOLEAN NOT NULL, ts BIGINT NOT NULL,
     PRIMARY KEY (player, joined, ts)

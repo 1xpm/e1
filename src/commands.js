@@ -64,6 +64,12 @@ const definitions = [
     .addChannelOption((o) => o.setName('category').setDescription('The verification category')
       .setRequired(true).addChannelTypes(ChannelType.GuildCategory))
     .addChannelOption((o) => o.setName('also_visible').setDescription('A channel or category Unverified can also read, such as rules')),
+  cmd('verifyrole', 'Choose roles that can only see the verification area (admin)')
+    .addSubcommand((s) => s.setName('add').setDescription('Restrict a role to the verification area')
+      .addRoleOption((o) => o.setName('role').setDescription('The role').setRequired(true)))
+    .addSubcommand((s) => s.setName('remove').setDescription('Give a role normal access again')
+      .addRoleOption((o) => o.setName('role').setDescription('The role').setRequired(true)))
+    .addSubcommand((s) => s.setName('list').setDescription('Show the restricted roles')),
   cmd('syncroles', 'Match main server roles to LFB ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
@@ -122,7 +128,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles', 'setupverification']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles', 'setupverification', 'verifyrole']);
 
 async function run(i) {
   const name = i.commandName;
@@ -138,6 +144,7 @@ async function run(i) {
   if (name === 'promote' || name === 'demote' || name === 'strike') return ranks.change(i, name);
   if (name === 'syncroles') return rolesync.syncAll(i);
   if (name === 'setupverification') return verifysetup.setup(i);
+  if (name === 'verifyrole') return verifysetup.manageRoles(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }
