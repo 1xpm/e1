@@ -12,6 +12,8 @@ const applications = require('./applications');
 const ranks = require('./ranks');
 const rolesync = require('./rolesync');
 const verifysetup = require('./verifysetup');
+const categoryaccess = require('./categoryaccess');
+const boosters = require('./boosters');
 const { embed, list, md, isStaff, whisper } = require('./ui');
 const { joinLine, killLine } = require('./logs');
 
@@ -70,6 +72,12 @@ const definitions = [
     .addSubcommand((s) => s.setName('remove').setDescription('Give a role normal access again')
       .addRoleOption((o) => o.setName('role').setDescription('The role').setRequired(true)))
     .addSubcommand((s) => s.setName('list').setDescription('Show the restricted roles')),
+  cmd('categoryaccess', 'Hide a category from the Londoner role, show it, or reset it (admin)')
+    .addChannelOption((o) => o.setName('category').setDescription('The category').setRequired(true).addChannelTypes(ChannelType.GuildCategory))
+    .addStringOption((o) => o.setName('access').setDescription('What to do').setRequired(true).addChoices(
+      { name: 'Hide from Londoner', value: 'hide' }, { name: 'Show to Londoner', value: 'show' }, { name: 'Back to default', value: 'reset' }))
+    .addRoleOption((o) => o.setName('except_role').setDescription('A role that can still see it, such as your staff role')),
+  cmd('syncboosters', 'Give the booster role to everyone who is boosting now (staff)'),
   cmd('syncroles', 'Match main server roles to LFB ranks for everyone (staff)'),
 ].map((c) => c.setDMPermission(false).toJSON());
 
@@ -128,7 +136,7 @@ const handlers = {
     return embed('Recent kills', list(rows.map(killLine), 'No logs yet.'));
   },
 };
-const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles', 'setupverification', 'verifyrole']);
+const staffOnly = new Set(['joinlogs', 'killlogs', 'ssu', 'ticketpanel', 'verifypanel', 'sessionpanel', 'statschannels', 'rulespanel', 'applicationspanel', 'applicationstatus', 'promote', 'demote', 'strike', 'syncroles', 'setupverification', 'verifyrole', 'categoryaccess', 'syncboosters']);
 
 async function run(i) {
   const name = i.commandName;
@@ -145,6 +153,8 @@ async function run(i) {
   if (name === 'syncroles') return rolesync.syncAll(i);
   if (name === 'setupverification') return verifysetup.setup(i);
   if (name === 'verifyrole') return verifysetup.manageRoles(i);
+  if (name === 'categoryaccess') return categoryaccess.change(i);
+  if (name === 'syncboosters') return boosters.syncAll(i);
   await i.deferReply(staffOnly.has(name) ? whisper() : {});
   await i.editReply({ embeds: [await handlers[name](i)] });
 }

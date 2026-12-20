@@ -40,6 +40,7 @@ module.exports = {
     player: env('TICKET_ROLE_PLAYER_ID') || env('STAFF_ROLE_ID'),
     application: env('TICKET_ROLE_APPLICATION_ID') || env('STAFF_ROLE_ID'),
   },
+  boosterRole: env('BOOSTER_ROLE_ID'),
   unverifiedRole: env('UNVERIFIED_ROLE_ID'),
   verifiedRole: env('VERIFIED_ROLE_ID'),
   welcomeChannel: env('WELCOME_CHANNEL_ID'),
