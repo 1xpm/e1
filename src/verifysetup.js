@@ -58,6 +58,26 @@ async function release(channels, role) {
   return failed;
 }
 
+// Londoner gets an explicit "see channel" on every channel that members can normally see, so it beats any
+// role that hides the channel. Private channels (hidden from @everyone) and categories you hid from
+// Londoner with /categoryaccess are left alone.
+async function grantLondoner(guild, channels, londoner, verifyId) {
+  const out = { granted: 0, private: 0, hiddenByYou: 0, failed: 0 };
+  for (const ch of channels.values()) {
+    if (!ch?.permissionOverwrites || within(ch, verifyId)) continue;
+    if (ch.permissionOverwrites.cache.get(londoner.id)?.deny.has('ViewChannel')) { out.hiddenByYou++; continue; }
+    if (!ch.permissionsFor(guild.roles.everyone)?.has('ViewChannel')) { out.private++; continue; }
+    try {
+      await ch.permissionOverwrites.edit(londoner, { ViewChannel: true }, { reason: REASON });
+      out.granted++;
+    } catch (e) {
+      out.failed++;
+      console.error(`Could not grant Londoner access to ${ch.name}:`, e.message);
+    }
+  }
+  return out;
+}
+
 const tooLow = (i, ...roles) => roles.some((r) => r.position >= i.guild.members.me.roles.highest.position);
 const adminOnly = (i) => i.memberPermissions.has('Administrator');
 
@@ -93,7 +113,12 @@ async function setup(i) {
     await ch.permissionOverwrites.edit(londoner, { ViewChannel: false }, { reason: REASON })
       .catch((e) => { failed++; console.error(e.message); });
   }
+  const g = await grantLondoner(i.guild, channels, londoner, verify.id);
+  failed += g.failed;
   await i.editReply([...lines, `${londoner} can no longer see the verification category.`,
+    `${londoner} now overrides the roles above on **${g.granted}** channels.` +
+      (g.private ? ` I skipped **${g.private}** private channels so they stay private.` : '') +
+      (g.hiddenByYou ? ` **${g.hiddenByYou}** channels you hid from Londoner stay hidden.` : ''),
     failed ? `I could not update **${failed}** channels. Check that I can view and manage them, then run this again.` : '']
     .filter(Boolean).join('\n'));
 }

@@ -14,8 +14,8 @@ const KINDS = {
   promote: {
     title: 'Promotion', done: 'Promotion complete', verb: 'promoted',
     opening: '**Congratulations!** ',
-    closing: 'Well done, and thank you for your hard work and dedication! We are proud to have you on the team. ' +
-      'Action was logged as a promotion!',
+    closing: 'Well done, and thank you for your hard work and dedication. We are proud to have you on the team. ' +
+      'Be aware, this action was logged as a promotion.',
     give: 'rank', take: 'previous_rank', giveLabel: 'New rank', takeLabel: 'Previous rank', noun: 'rank', by: 'Promoted by',
   },
   demote: {
@@ -91,7 +91,7 @@ async function change(i, kind) {
     lose && `> \`${title(k.takeLabel)}:\` ${md(lose.name)}`,
     `> \`Reason:\` ${md(reason.replace(/\s+/g, ' '))}`,
   ].filter(Boolean);
-  const notice = new EmbedBuilder().setColor(COLOR).setTitle('Department Notice').setDescription([
+  const notice = new EmbedBuilder().setColor(COLOR).setTitle('Staff Notice').setDescription([
     `${k.opening ?? ''}You were recently ${k.verb} within **${md(i.guild.name)}** by your superior. Review the details below for more information.`,
     '',
     ...lines,

@@ -15,9 +15,9 @@ async function view(id) {
   const button = (action, label, style) => new ButtonBuilder()
     .setCustomId(`ssu:${action}:${id}`).setLabel(label).setStyle(style).setDisabled(poll.status !== 'open');
   const row = new ActionRowBuilder().addComponents(
-    button('yes', "I'll attend", ButtonStyle.Success),
+    button('yes', "I'll attend", ButtonStyle.Secondary),
     button('no', "Can't attend", ButtonStyle.Secondary),
-    button('end', 'End vote', ButtonStyle.Danger),
+    button('end', 'End vote', ButtonStyle.Secondary),
   );
   return { embeds: [e], components: [row] };
 }
